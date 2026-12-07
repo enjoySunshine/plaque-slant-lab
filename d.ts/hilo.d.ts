@@ -2291,6 +2291,16 @@ declare namespace Hilo {
     scaleY: number;
 
     /**
+     * 可视对象在x轴上的倾斜角度。在变换链中位于旋转与缩放之间。默认值为0。
+     */
+    skewX: number;
+
+    /**
+     * 可视对象在y轴上的倾斜角度。在变换链中位于旋转与缩放之间。默认值为0。
+     */
+    skewY: number;
+
+    /**
      * 可视对象的附加颜色，默认0xFFFFFF，只支持WebGL模式。
      */
     tint: number;

@@ -30,6 +30,8 @@
  * @property {Number} pivotY Position of the center point on the y axis of the view, default value is 0.
  * @property {Number} scaleX The x axis scale factor of the view, default value is 1.
  * @property {Number} scaleY The y axis scale factor of the view, default value is 1.
+ * @property {Number} skewX The x axis skew angle of the view in degrees. In the transform chain it sits between rotation and scale, default value is 0.
+ * @property {Number} skewY The y axis skew angle of the view in degrees. In the transform chain it sits between rotation and scale, default value is 0.
  * @property {Matrix} transform The transform of the view.If set the transform, x, y, scaleX, scaleY, rotation, pivotX, pivotY will be ignored.default is null.
  * @property {Boolean} pointerEnabled Is the view can receive DOM events, default value is true.
  * @property {Object} background The background style to fill the view, can be css color, gradient or pattern of canvas
@@ -67,6 +69,8 @@
  * @property {Number} pivotY 可视对象的中心点的y轴坐标。默认值为0。
  * @property {Number} scaleX 可视对象在x轴上的缩放比例。默认为不缩放，即1。
  * @property {Number} scaleY 可视对象在y轴上的缩放比例。默认为不缩放，即1。
+ * @property {Number} skewX 可视对象在x轴上的倾斜角度。在变换链中位于旋转与缩放之间。默认值为0。
+ * @property {Number} skewY 可视对象在y轴上的倾斜角度。在变换链中位于旋转与缩放之间。默认值为0。
  * @property {Matrix} transform 可视对象的transform属性，如果设置将忽略x, y, scaleX, scaleY, rotation. pivotX, pivotY 属性。默认null。
  * @property {Boolean} pointerEnabled 可视对象是否接受交互事件。默认为接受交互事件，即true。
  * @property {Object} background 可视对象的背景样式。可以是CSS颜色值、canvas的gradient或pattern填充。
@@ -101,6 +105,8 @@ return Class.create(/** @lends View.prototype */{
     pivotY: 0,
     scaleX: 1,
     scaleY: 1,
+    skewX: 0,
+    skewY: 0,
     pointerEnabled: true,
     background: null,
     mask: null,
@@ -262,30 +268,67 @@ return Class.create(/** @lends View.prototype */{
     getConcatenatedMatrix: function(ancestor){
         var mtx = new Matrix(1, 0, 0, 1, 0, 0);
 
+        //collect the chain from the current view up to the ancestor,
+        //then walk it from the root down so every parent transform is
+        //applied before its child: world = M_root·...·M_parent·M_local
+        var chain = [];
         for(var o = this; o != ancestor && o.parent; o = o.parent){
+            chain.push(o);
+        }
+
+        for(var i = chain.length - 1; i >= 0; i--){
+            o = chain[i];
+            var transform = o.transform;
+
+            if(transform) {
+                mtx.prepend(transform);
+                continue;
+            }
+
             var cos = 1, sin = 0,
                 rotation = o.rotation % 360,
                 pivotX = o.pivotX, pivotY = o.pivotY,
                 scaleX = o.scaleX, scaleY = o.scaleY,
-                transform = o.transform;
+                skewX = o.skewX || 0, skewY = o.skewY || 0,
+                pos = o.getAlignPosition();
 
-            if(transform) {
-                mtx.concat(transform);
+            if(rotation){
+                var r = rotation * Math.PI / 180;
+                cos = Math.cos(r);
+                sin = Math.sin(r);
+            }
+
+            //build the node's own local matrix:
+            //translate(pos) · R · K · S · translate(-pivot)
+            //so the pivot offset stays inside this node instead of
+            //leaking into the ancestor transform
+            var local = new Matrix(1, 0, 0, 1, 0, 0);
+            if(pivotX != 0) local.tx = -pivotX;
+            if(pivotY != 0) local.ty = -pivotY;
+
+            //linear part is rotation · skew · scale, i.e. R·(Mx·My)·S
+            //Mx = [1 tanX; 0 1] (skewX), My = [1 0; tanY 1] (skewY)
+            //(Mx·My)·S = [[k00 k01]; [k10 k11]] with:
+            if(skewX || skewY){
+                var tanX = Math.tan(skewX * Math.PI / 180),
+                    tanY = Math.tan(skewY * Math.PI / 180),
+                    k00 = (1 + tanX * tanY) * scaleX,
+                    k01 = tanX * scaleY,
+                    k10 = tanY * scaleX,
+                    k11 = scaleY;
+                local.concat(
+                    cos * k00 - sin * k10,
+                    sin * k00 + cos * k10,
+                    cos * k01 - sin * k11,
+                    sin * k01 + cos * k11,
+                    pos.x, pos.y
+                );
             }
             else{
-                if(rotation){
-                    var r = rotation * Math.PI / 180;
-                    cos = Math.cos(r);
-                    sin = Math.sin(r);
-                }
-
-                if(pivotX != 0) mtx.tx -= pivotX;
-                if(pivotY != 0) mtx.ty -= pivotY;
-
-                var pos = o.getAlignPosition();
-                mtx.concat(cos*scaleX, sin*scaleX, -sin*scaleY, cos*scaleY, pos.x, pos.y);
+                local.concat(cos*scaleX, sin*scaleX, -sin*scaleY, cos*scaleY, pos.x, pos.y);
             }
-            
+
+            mtx.prepend(local);
         }
         return mtx;
     },

@@ -700,9 +700,9 @@ describe('view:' + stageRenderType, function() {
             container1.addChild(container2);
             container2.addChild(view);
 
-            view.getConcatenatedMatrix(container1).should.eql({"a":-1.299038105676658,"b":0.7500000000000002,"c":0.2000000000000001,"d":0.34641016151377546,"tx":-200,"ty":300});
-            view.getConcatenatedMatrix(container2).should.eql({"a":3.061616997868383e-17,"b":-0.5,"c":0.2,"d":1.2246467991473533e-17,"tx":0,"ty":0});
-            view.getConcatenatedMatrix(stage).should.eql({"a":-0.6375,"b":-0.19485571585149858,"c":0.05196152422706636,"d":0.11000000000000003,"tx":283.3974596215561,"ty":-98.03847577293367});
+            view.getConcatenatedMatrix(container1).should.eql({"a":-2.598076211353316,"b":1.5000000000000004,"c":1.0000000000000004,"d":1.7320508075688772,"tx":-200,"ty":300});
+            view.getConcatenatedMatrix(container2).should.eql({"a":6.123233995736766e-17,"b":-1,"c":1,"d":6.123233995736766e-17,"tx":0,"ty":0});
+            view.getConcatenatedMatrix(stage).should.eql({"a":-1.275,"b":-0.3897114317029971,"c":0.2598076211353318,"d":0.55,"tx":283.3974596215561,"ty":-98.03847577293367});
             view.getConcatenatedMatrix(stage).should.eql(view.getConcatenatedMatrix());
         });
 

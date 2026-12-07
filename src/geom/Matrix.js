@@ -128,6 +128,37 @@ var Matrix = Class.create(/** @lends Matrix.prototype */{
 
     /**
      * @language=en
+     * Left multiply a Matrix to current Matrix: the result equals this · mtx,
+     * i.e. the argument transform is applied after the current one. Useful when
+     * walking a display chain from root to child, so every ancestor transform
+     * stays outside its child's transform.
+     * @param {Matrix} mtx Matrix to multiply.
+     * @returns {Matrix} A Matrix object.
+     */
+    /**
+     * @language=zh
+     * 将某个矩阵左乘到当前矩阵，结果为 this · mtx，即参数矩阵的变换在当前矩阵之后应用。
+     * 在从根节点向子节点遍历显示链时使用，可保证祖先的变换始终位于子节点变换之外。
+     * @param {Matrix} mtx 要左乘的矩阵。
+     * @returns {Matrix} 一个Matrix对象。
+     */
+    prepend: function(mtx){
+        var a = this.a, b = this.b, c = this.c, d = this.d,
+            tx = this.tx, ty = this.ty,
+            ma = mtx.a, mb = mtx.b, mc = mtx.c, md = mtx.d,
+            mx = mtx.tx, my = mtx.ty;
+
+        this.a = a * ma + c * mb;
+        this.b = b * ma + d * mb;
+        this.c = a * mc + c * md;
+        this.d = b * mc + d * md;
+        this.tx = a * mx + c * my + tx;
+        this.ty = b * mx + d * my + ty;
+        return this;
+    },
+
+    /**
+     * @language=en
      * Rotate the Matrix Object.
      * @param {Number} angle The angle to rotate.
      * @returns {Matrix} A Matrix object.

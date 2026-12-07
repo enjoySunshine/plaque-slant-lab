@@ -142,6 +142,8 @@ var CanvasRenderer = Class.create( /** @lends CanvasRenderer.prototype */ {
                 pivotX = target.pivotX,
                 pivotY = target.pivotY,
                 rotation = target.rotation % 360,
+                skewX = target.skewX || 0,
+                skewY = target.skewY || 0,
                 transform = target.transform,
                 mask = target.mask;
 
@@ -157,12 +159,21 @@ var CanvasRenderer = Class.create( /** @lends CanvasRenderer.prototype */ {
                 x = pos.x;
                 y = pos.y;
             }
-            
+
             if (transform) {
                 ctx.transform(transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty);
             } else {
                 if (x != 0 || y != 0) ctx.translate(x, y);
                 if (rotation != 0) ctx.rotate(rotation * Math.PI / 180);
+                //skew is emitted between rotate and scale so the whole linear
+                //sequence reads R · Kx · Ky · S (each ctx call right-multiplies).
+                //Kx = [1 tanX; 0 1] (skewX), Ky = [1 0; tanY 1] (skewY).
+                if (skewX || skewY) {
+                    var tanX = Math.tan(skewX * Math.PI / 180),
+                        tanY = Math.tan(skewY * Math.PI / 180);
+                    ctx.transform(1, 0, tanX, 1, 0, 0);
+                    ctx.transform(1, tanY, 0, 1, 0, 0);
+                }
                 if (scaleX != 1 || scaleY != 1) ctx.scale(scaleX, scaleY);
                 if (pivotX != 0 || pivotY != 0) ctx.translate(-pivotX, -pivotY);
             }

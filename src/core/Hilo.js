@@ -323,7 +323,7 @@ var Hilo = {
                 style[prefix + 'TransformOrigin'] = obj.pivotX + px + ' ' + obj.pivotY + px;
             }
 
-            if (this.cacheStateIfChanged(obj, ['x', 'y', 'rotation', 'scaleX', 'scaleY'], stateCache) || flag) {
+            if (this.cacheStateIfChanged(obj, ['x', 'y', 'rotation', 'scaleX', 'scaleY', 'skewX', 'skewY'], stateCache) || flag) {
                 style[prefix + 'Transform'] = this.getTransformCSS(obj);
             }
         }
@@ -409,10 +409,19 @@ var Hilo = {
      */
     getTransformCSS: function(obj) {
         var use3d = this.browser.supportTransform3D,
-            str3d = use3d ? '3d' : '';
+            str3d = use3d ? '3d' : '',
+            skewX = obj.skewX || 0,
+            skewY = obj.skewY || 0,
+            skewStyle = '';
+
+        //skew is emitted between rotate and scale: the linear part is
+        //R · skewX · skewY · S, matching the canvas and matrix paths.
+        if (skewX) skewStyle += 'skewX(' + skewX + 'deg)';
+        if (skewY) skewStyle += 'skewY(' + skewY + 'deg)';
 
         return 'translate' + str3d + '(' + (obj.x - obj.pivotX) + 'px, ' + (obj.y - obj.pivotY) + (use3d ? 'px, 0px)' : 'px)') +
             'rotate' + str3d + (use3d ? '(0, 0, 1, ' : '(') + obj.rotation + 'deg)' +
+            skewStyle +
             'scale' + str3d + '(' + obj.scaleX + ', ' + obj.scaleY + (use3d ? ', 1)' : ')');
     }
 };

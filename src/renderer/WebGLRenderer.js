@@ -455,6 +455,7 @@ var WebGLRenderer = Class.create(/** @lends WebGLRenderer.prototype */{
             rotation = view.rotation % 360,
             pivotX = view.pivotX, pivotY = view.pivotY,
             scaleX = view.scaleX, scaleY = view.scaleY,
+            skewX = view.skewX || 0, skewY = view.skewY || 0,
             transform = view.transform;
 
         if (transform) {
@@ -469,12 +470,35 @@ var WebGLRenderer = Class.create(/** @lends WebGLRenderer.prototype */{
 
             var pos = view.getAlignPosition();
 
-            mtx.a = cos*scaleX;
-            mtx.b = sin*scaleX;
-            mtx.c = -sin*scaleY;
-            mtx.d = cos*scaleY;
-            mtx.tx =  pos.x - mtx.a * pivotX - mtx.c * pivotY;
-            mtx.ty =  pos.y - mtx.b * pivotX - mtx.d * pivotY;
+            //linear part is rotation · skew · scale, i.e. R·(Mx·My)·S
+            //Mx = [1 tanX; 0 1] (skewX), My = [1 0; tanY 1] (skewY)
+            //(Mx·My)·S = [[k00 k01]; [k10 k11]] with:
+            var a, b, c, d;
+            if(skewX || skewY){
+                var tanX = Math.tan(skewX * DEG2RAD),
+                    tanY = Math.tan(skewY * DEG2RAD),
+                    k00 = (1 + tanX * tanY) * scaleX,
+                    k01 = tanX * scaleY,
+                    k10 = tanY * scaleX,
+                    k11 = scaleY;
+                a = cos * k00 - sin * k10;
+                b = sin * k00 + cos * k10;
+                c = cos * k01 - sin * k11;
+                d = sin * k01 + cos * k11;
+            }
+            else{
+                a = cos*scaleX;
+                b = sin*scaleX;
+                c = -sin*scaleY;
+                d = cos*scaleY;
+            }
+
+            mtx.a = a;
+            mtx.b = b;
+            mtx.c = c;
+            mtx.d = d;
+            mtx.tx =  pos.x - a * pivotX - c * pivotY;
+            mtx.ty =  pos.y - b * pivotX - d * pivotY;
         }
 
         mtx.concat(ancestor.__webglWorldMatrix);
